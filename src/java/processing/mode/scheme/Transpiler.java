@@ -352,6 +352,7 @@ public class Transpiler {
              + "def cadr(p):\n"
              + "    if isinstance(p, _SEQ) and len(p) > 1: return p[1]\n"
              + "    return car(cdr(p))\n"
+             + "def _whole(v): return int(v) if type(v) is float else v\n"
              + "def vector_ref(v, i):\n"
              + "    if not isinstance(v, _SEQ): _bad('vector-ref', 'a vector', v)\n"
              + "    if not (isinstance(i, int) and 0 <= i < len(v)):\n"
@@ -3911,7 +3912,13 @@ public class Transpiler {
         else if (e instanceof SExpr.ByteVec bv) {
             emit("bytearray(["); for (int i = 0; i < bv.bytes().size(); i++) { if (i>0) emit(", "); emit(String.valueOf(bv.bytes().get(i))); } emit("])");
         }
-        else if (e instanceof SExpr.Sym sym)  { emitSym(sym); }
+        else if (e instanceof SExpr.Sym sym)  {
+            // mouse positions are whole numbers in Processing (they can index a vector); mewnala has floats
+            boolean mouse = sym.name().matches("p?mouse-[xy]") && !localVars.contains(snake(sym.name()));
+            if (mouse) emit("_whole(");
+            emitSym(sym);
+            if (mouse) emit(")");
+        }
         else if (e instanceof SExpr.Pair pair){ emitApp(pair, ind); }
     }
 

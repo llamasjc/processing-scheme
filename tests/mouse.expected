@@ -1,0 +1,21 @@
+v = [10, 20, 30, 40]
+
+def pick():
+    return vector_ref(v, _whole(mouse_x))
+
+def put():
+    v.__setitem__(_whole(mouse_y), 99)
+    return v
+
+def moved():
+    return (_whole(mouse_x) - _whole(pmouse_x))
+
+def half():
+    return _div(_whole(mouse_x), 2)
+
+def own(mouse_x):
+    return (mouse_x * 2)
+
+
+_scm_wrap(globals())
+run()
