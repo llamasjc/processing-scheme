@@ -59,7 +59,9 @@ jobs:
             resources/queries/
 
   # java-tree-sitter with only the Scheme grammar, for each platform; its own
-  # jar has no Windows library, which is why there was no highlighting there
+  # jar has no Windows library, which is why there was no highlighting there.
+  # The Mac library has both CPUs in one file, whichever Mac builds it; GitHub
+  # often has no Apple Silicon machine free, so it's an Intel one.
   tree-sitter:
     name: Tree-sitter (${{ matrix.plat }})
     runs-on: ${{ matrix.os }}
@@ -68,7 +70,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-22.04,   plat: linux-x86_64 }
-          - { os: macos-latest,   plat: macos }
+          - { os: macos-15-intel, plat: macos }
           - { os: windows-latest, plat: windows-x86_64 }
     steps:
       - uses: actions/checkout@v5
@@ -89,7 +91,13 @@ jobs:
         run: python native/build_ts.py "$TS_VERSION"
       - name: Build
         if: runner.os != 'Windows'
-        run: python3 native/build_ts.py "$TS_VERSION"
+        run: |
+          python3 native/build_ts.py "$TS_VERSION"
+          if [ "$RUNNER_OS" = macOS ]; then
+            f=native/macos/libjava-tree-sitter.dylib
+            lipo "$f" -verify_arch x86_64 arm64
+            codesign --verify --verbose --arch arm64 "$f"   # Apple Silicon asks for one
+          fi
       - uses: actions/upload-artifact@v6
         with:
           name: ts-${{ matrix.plat }}
@@ -103,7 +111,9 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-22.04,   plat: linux-x86_64 }
-          - { os: macos-latest,   plat: macos-aarch64 }
+          # unpacked and filled on Linux: nothing is compiled here, and GitHub
+          # often has no Apple Silicon machine free
+          - { os: ubuntu-22.04,   plat: macos-aarch64 }
           - { os: windows-latest, plat: windows-x86_64 }
     steps:
       - uses: actions/checkout@v5
@@ -123,10 +133,11 @@ jobs:
           "$PY" scripts/ci/bundle_python.py ${{ matrix.plat }} wheels python
 
       - name: Linux libraries mewnala loads
-        if: runner.os == 'Linux'
+        if: matrix.plat == 'linux-x86_64'
         run: sudo apt-get install -y -q libx11-6 libxcursor1 libxrandr2 libxi6 libxkbcommon0 libwayland-client0
 
       - name: Smoke test (import mewnala)
+        if: matrix.plat != 'macos-aarch64'   # can't run on this machine
         shell: bash
         run: |
           if [ "$RUNNER_OS" = Windows ]; then PY=python/${{ matrix.plat }}/python.exe; else PY=python/${{ matrix.plat }}/bin/python3; fi
@@ -140,8 +151,8 @@ jobs:
   release:
     name: Release
     needs: [jar, python, tree-sitter]
-    # a platform whose Python failed is left out; the others still ship
-    if: ${{ always() && needs.jar.result == 'success' }}
+    # every part has to be there: without its Python a platform can't run a
+    # sketch, and none of them waits for an Apple Silicon machine anymore
     runs-on: ubuntu-22.04
     permissions:
       contents: write

@@ -8,8 +8,11 @@ CPython the fork has a mewnala wheel for, downloads that Python from
 astral-sh/python-build-standalone (install_only_stripped, the small one),
 unpacks it and installs the wheel into it without dependencies: mewnala only
 needs IPython and Jupyter for notebooks, and sketches don't use those.
+
+Any computer can make any platform's: when the unpacked Python can't run
+here, the Python running this script installs the wheel into it.
 """
-import re, shutil, subprocess, sys, tarfile, tempfile, urllib.request
+import platform, re, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 from pathlib import Path
 
 plat, wheels, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
@@ -57,8 +60,18 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.move(str(Path(tmp) / "python"), dest)
 
 exe = dest / ("python.exe" if plat.startswith("windows") else "bin/python3")
-subprocess.run([str(exe), "-m", "pip", "install", "--no-deps", "--no-compile",
-                "--disable-pip-version-check", str(wheel)], check=True)
+PIP = ["-m", "pip", "install", "--no-deps", "--no-compile", "--disable-pip-version-check"]
+here = f"{platform.system()}-{platform.machine()}".lower()
+if here == {"linux-x86_64": "linux-x86_64", "macos-aarch64": "darwin-arm64", "windows-x86_64": "windows-amd64"}[plat]:
+    subprocess.run([str(exe), *PIP, str(wheel)], check=True)
+else:
+    site = dest / ("Lib/site-packages" if plat.startswith("windows") else "lib/python3.%d/site-packages" % minor)
+    # the wheel's own platform tag, so pip takes it though it isn't for this computer
+    subprocess.run([sys.executable, *PIP, "--target", str(site), "--only-binary=:all:",
+                    "--implementation", "cp", "--python-version", f"3.{minor}", "--abi", f"cp3{minor}",
+                    "--platform", wheel.stem.split("-")[-1], str(wheel)], check=True)
+    if not (site / "mewnala" / "__init__.py").is_file():
+        sys.exit(f"mewnala didn't get into {site}")
 # what a sketch never uses: tests, the IDLE editor, tkinter's Tcl/Tk
 for junk in ("lib/python3.%d/test" % minor, "Lib/test", "lib/python3.%d/idlelib" % minor, "Lib/idlelib"):
     shutil.rmtree(dest / junk, ignore_errors=True)

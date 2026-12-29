@@ -108,7 +108,11 @@ public class SchemeEditor extends Editor {
         SchemeMode mode = (SchemeMode) getMode();
         // Skip read-only check — we run from generated Python, not the source file
         if (!mode.isMewnalaAvailable()) {
-            statusError("mewnala not found. Run: pip install mewnala");
+            // the release zip has a Python with mewnala for each platform the engine is built for
+            boolean bundled = new java.io.File(mode.getFolder(), "python/" + SchemeMode.platform()).isDirectory();
+            statusError(bundled ? "mewnala not found. Run: pip install mewnala"
+                : "This copy of Scheme Mode has no drawing engine for this computer (" + SchemeMode.platform()
+                  + "). Get the newest release, or run: pip install mewnala");
             deactivateRun();
             return;
         }
