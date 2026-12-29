@@ -1,0 +1,56 @@
+def xyz(v):
+    return [vec_x(v), vec_y(v), vec_z(v)]
+
+def x1():
+    return xyz(add(P_vector(1, 2), P_vector(1, 2, 3)))
+
+def x2():
+    return xyz(mult(normalize(P_vector(0, 4)), 10))
+
+def x3():
+    v_l1 = P_vector(1, 2)
+    sub(v_l1, 1, 1)
+    return xyz(v_l1)
+
+def x4():
+    v_l2 = P_vector(1, 2)
+    w_l3 = copy(v_l2)
+    mult(w_l3, 5)
+    return (xyz(v_l2) + xyz(w_l3))
+
+def x5():
+    return xyz(div(P_vector(2, 4, 6), 2))
+
+def x6():
+    return xyz(normalize(P_vector(0, 0)))
+
+def x7():
+    return xyz(lerp(P_vector(0, 0), P_vector(10, 20), 0.5))
+
+def x8():
+    return xyz(cross(P_vector(1, 0), P_vector(0, 1)))
+
+def x9():
+    return [dist(P_vector(1, 2), P_vector(4, 6)), dot(P_vector(1, 2), P_vector(3, 4)), lerp(0, 10, 0.5)]
+
+def x10():
+    return mag(random2_d())
+
+def x11():
+    return xyz(_set(P_vector(1, 2, 3), 7, 8))
+
+def x12():
+    return mag(limit(P_vector(30, 40), 5))
+
+def x13():
+    return mag(set_mag(P_vector(3, 4), 2))
+
+def x14():
+    return angle_between(P_vector(1, 0), P_vector(0, 1))
+
+def x15():
+    return normalize(5)
+
+
+_scm_wrap(globals())
+run()

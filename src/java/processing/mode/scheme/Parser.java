@@ -14,7 +14,11 @@ public class Parser {
     private Parser(List<Tokenizer.Token> tokens) { this.tokens = tokens; }
 
     public static List<SExpr> parse(String source) throws SchemeException {
-        List<SExpr> forms = new Parser(new Tokenizer(source).tokenizeAll()).parseAll();
+        return prepare(read(source));
+    }
+
+    /** Macro expansion and renaming of forms from read(). */
+    static List<SExpr> prepare(List<SExpr> forms) throws SchemeException {
         return new AlphaRename(SpecialNames.ALL).run(new MacroExpander().expand(forms));
     }
 

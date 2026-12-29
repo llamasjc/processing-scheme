@@ -17,7 +17,7 @@ Every Processing function is there under its Scheme name: `textSize` is `text-si
 
 ## What works
 
-Drawing, text, images, pixels, shapes, 3D with lights and materials, offscreen graphics, filters, shaders, clipping, recording to SVG, PDF and DXF, tables, JSON, XML, and the rest of the core Processing API. The editor highlights, checks your code as you type, and jumps to definitions.
+Drawing, text, images, pixels, shapes, 3D with lights and materials, offscreen graphics, filters, shaders, clipping, recording to SVG, PDF and DXF, tables, JSON, XML, and the rest of the core Processing API. A sketch can have several tabs: they run as one program, and an error opens the tab it is in. The editor highlights, checks your code as you type, and jumps to definitions.
 
 The reference pages in [`docs/reference`](docs/reference) double as tests: every example in them is run by `scripts/doctest.py`, which checks the values, pixels, output and files each one claims. Where SchemeMode still differs from Processing, the page says so.
 
@@ -39,5 +39,6 @@ File > Export Application builds a Linux AppImage that runs on its own, with Pyt
 ```bash
 source scripts/dev.env
 scripts/regress.sh          # transpiler tests
+scripts/tabtest.sh          # a sketch in several tabs
 python3 scripts/doctest.py  # every example in docs/reference
 ```

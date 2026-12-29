@@ -90,6 +90,7 @@ public class SchemeRunner {
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
             }
+            SchemeAssets.convertImages(assets);
         } catch (java.io.IOException e) {
             System.err.println("[SchemeMode] could not copy data/ into build/assets: " + e.getMessage());
         }

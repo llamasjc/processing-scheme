@@ -36,7 +36,7 @@ public class SchemeLinter {
                 exec(chr(10).join(lines[:cut]), env)
                 defined |= set(env)
             except Exception:
-                pass
+                sys.exit()  # no mewnala: every Processing name would look undefined
         tree = ast.parse(src)
         for n in ast.walk(tree):
             if isinstance(n, (ast.FunctionDef, ast.ClassDef)): defined.add(n.name)
@@ -108,13 +108,12 @@ public class SchemeLinter {
     // Phase two: transpile everything, then look for names nothing defines.
     private void phaseTwo(int gen, List<String> tabs, String sketchName) {
         if (gen != generation || parseFailedGeneration == gen) return;
-        int[] starts = new int[tabs.size()];
-        String all = combine(tabs, starts);
+        SchemeTabs sketchTabs = new SchemeTabs(tabs, tabs);  // names aren't needed here
         String py;
         try {
-            py = new Transpiler().transpile(Parser.read(all), sketchName);
+            py = new Transpiler().transpile(sketchTabs.parse(), sketchName);
         } catch (SchemeException e) {
-            deliver(gen, List.of(problemAt(tabs, starts, e.line > 0 ? e.line - 1 : -1, friendly(e.getMessage()))));
+            deliver(gen, List.of(problemAt(sketchTabs, e.line, friendly(e.getMessage()))));
             return;
         } catch (Exception e) {
             return;
@@ -122,8 +121,7 @@ public class SchemeLinter {
         List<Problem> found = new ArrayList<>();
         for (String[] hit : undefinedNames(py)) {
             try {
-                int line = Integer.parseInt(hit[1]) - 1;
-                found.add(problemAt(tabs, starts, line, "Unknown name: " + schemeName(hit[0])));
+                found.add(problemAt(sketchTabs, Integer.parseInt(hit[1]), "Unknown name: " + schemeName(hit[0])));
             } catch (NumberFormatException ignored) {}
         }
         deliver(gen, found);
@@ -141,8 +139,8 @@ public class SchemeLinter {
             }
             tmp = File.createTempFile("scheme-lint", ".py");
             Files.writeString(tmp.toPath(), py);
-            Process p = new ProcessBuilder("python3", checkerFile.getAbsolutePath(), tmp.getAbsolutePath())
-                .redirectErrorStream(false).start();
+            Process p = new ProcessBuilder(((SchemeMode) editor.getMode()).getPythonExecutable(), checkerFile.getAbsolutePath(), tmp.getAbsolutePath())
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             p.getOutputStream().close();
             String text = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             if (!p.waitFor(10, TimeUnit.SECONDS)) { p.destroyForcibly(); return out; }
@@ -157,25 +155,10 @@ public class SchemeLinter {
         return out;
     }
 
-    /** Joins the tabs, recording the first line (0-based) of each one in starts. */
-    private static String combine(List<String> tabs, int[] starts) {
-        StringBuilder sb = new StringBuilder();
-        int line = 0;
-        for (int i = 0; i < tabs.size(); i++) {
-            String t = tabs.get(i);
-            starts[i] = line;
-            sb.append(t);
-            if (!t.endsWith("\n")) sb.append('\n');
-            line += t.split("\n", -1).length - (t.endsWith("\n") ? 1 : 0);
-        }
-        return sb.toString();
-    }
-
-    /** A problem at a 0-based line of the combined source, placed on its own tab. */
-    private static SchemeProblem problemAt(List<String> tabs, int[] starts, int line, String msg) {
-        int tab = 0;
-        if (line >= 0) for (int i = 0; i < starts.length; i++) if (starts[i] <= line) tab = i;
-        return problemIn(tabs.get(tab), tab, line < 0 ? -1 : line - starts[tab], msg);
+    /** A problem at a line of the whole sketch, placed on its own tab. */
+    private static SchemeProblem problemAt(SchemeTabs tabs, int line, String msg) {
+        SchemeTabs.Place at = tabs.locate(line);
+        return problemIn(tabs.texts.get(at.tab()), at.tab(), at.line() > 0 ? at.line() - 1 : -1, msg);
     }
 
     /** A problem underlining one line of a tab; -1 means the end of the tab. */

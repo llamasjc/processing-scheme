@@ -14,9 +14,9 @@ command -v java >/dev/null 2>&1 || { echo "Java 17 or newer is needed to turn Sc
 DIR=$(cd "$(dirname "$SKETCH")" && pwd -P)
 NAME=$(basename "$SKETCH" .scm)
 mkdir -p "$DIR/build"
-java -cp "$HERE/lib/SchemeMode.jar" processing.mode.scheme.SchemeCli "$SKETCH" "$DIR/build/$NAME.py" || exit 1
 # files the sketch loads, as the IDE lays them out
 if [ -d "$DIR/data" ]; then rm -rf "$DIR/build/assets"; cp -r "$DIR/data" "$DIR/build/assets"; fi
+java -cp "$HERE/lib/SchemeMode.jar" processing.mode.scheme.SchemeCli "$SKETCH" "$DIR/build/$NAME.py" || exit 1
 cd "$DIR/build" || exit 1
 export RUST_LOG=error BEVY_LOG=error WGPU_LOG=error RUST_LOG_STYLE=never
 [ "$(uname -s)" = Linux ] && export MEWNALA_BACKEND=glfw-x11 GDK_BACKEND=x11

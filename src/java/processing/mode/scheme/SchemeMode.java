@@ -41,7 +41,10 @@ public class SchemeMode extends Mode {
 
     public SchemeRunner handleLaunch(Sketch sketch, RunnerListener listener, SchemeEditor editor) {
         SchemeBuild build = new SchemeBuild(sketch, this);
-        if (!build.prepare(listener)) return null;
+        if (!build.prepare(listener)) {
+            if (build.error != null && editor != null) editor.reportError(build.error);
+            return null;
+        }
         SchemeRunner runner = new SchemeRunner(build, listener, editor);
         new Thread(runner::launch, "scheme-runner").start();
         return runner;

@@ -20,7 +20,7 @@
   (lights)
   (background 0)
   (define camera-y (/ height 2.0))
-  (define fov (/ (* (/ mouse-x (float width)) PI) 2))
+  (define fov (/ (* (/ (max mouse-x 1) (float width)) PI) 2))
   (define camera-z (/ camera-y (tan (/ fov 2.0))))
   (define aspect (/ (float width) (float height)))
   (when mouse-is-pressed (set! aspect (/ aspect 2.0)))

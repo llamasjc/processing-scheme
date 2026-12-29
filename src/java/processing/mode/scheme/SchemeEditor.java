@@ -136,10 +136,13 @@ public class SchemeEditor extends Editor {
     void reportError(SchemeError err) {
         EventQueue.invokeLater(() -> {
             if (err.line >= 1 && textarea instanceof PdeTextArea) {
+                boolean tabs = sketch.getCodeCount() > 1;
+                if (tabs && sketch.getCurrentCodeIndex() != err.tab) sketch.setCurrentCode(err.tab);
+                String where = "  (line " + err.line + (tabs ? " of " + sketch.getCode(err.tab).getPrettyName() : "") + ")";
                 PdeTextArea pta = (PdeTextArea) textarea;
                 try {
                     int docLine = err.line - 1;
-                    if (docLine >= pta.getLineCount()) return;
+                    if (docLine >= pta.getLineCount()) { statusError(err.message + where); return; }
                     pta.clearGutterText();
                     pta.setGutterText(docLine, processing.app.syntax.PdeTextArea.STEP_MARKER);
                     pta.getPainter().repaint();
@@ -149,7 +152,7 @@ public class SchemeEditor extends Editor {
                         pta.getLineStopOffset(docLine) - 1
                     );
                 } catch (Exception ignored) {}
-                statusError(err.message + "  (line " + err.line + ")");
+                statusError(err.message + where);
             } else {
                 statusError(err.message);
             }

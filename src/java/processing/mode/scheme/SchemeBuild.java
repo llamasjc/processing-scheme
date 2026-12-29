@@ -3,6 +3,7 @@ package processing.mode.scheme;
 import processing.app.*;
 import java.io.*;
 import java.nio.file.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class SchemeBuild {
@@ -10,6 +11,8 @@ public class SchemeBuild {
     private final SchemeMode mode;
     public PreparedLaunch launch;
     public LineMapper     lineMapper;
+    /** What's wrong with the sketch, when prepare() found an error in its code. */
+    public SchemeError    error;
 
     public SchemeBuild(Sketch sketch, SchemeMode mode) {
         this.sketch = sketch; this.mode = mode;
@@ -27,16 +30,31 @@ public class SchemeBuild {
             listener.statusError("No .scm file found."); return false;
         }
 
-        String src;
-        try { src = Files.readString(primary.toPath()); } catch (IOException e) {
+        // every tab, in the order the editor shows them
+        SchemeTabs tabs;
+        List<Integer> tabIndex = new ArrayList<>();
+        try {
+            List<String> names = new ArrayList<>(), texts = new ArrayList<>();
+            for (int i = 0; i < sketch.getCodeCount(); i++) {
+                File f = sketch.getCode(i).getFile();
+                if (!SchemeTabs.isScheme(f.getName())) continue;
+                names.add(f.getName());
+                texts.add(Files.readString(f.toPath()));
+                tabIndex.add(i);
+            }
+            tabs = new SchemeTabs(names, texts);
+        } catch (IOException e) {
             listener.statusError("Cannot read sketch: " + e.getMessage()); return false;
         }
 
         String py;
-        try { py = SchemeCli.toPython(src, sketch.getName()); } catch (SchemeException e) {
-            listener.statusError("Error line " + e.line + ": " + e.getMessage()); return false;
+        try { py = SchemeCli.toPython(tabs, sketch.getName()); } catch (SchemeException e) {
+            SchemeTabs.Place at = tabs.locate(e.line);
+            error = new SchemeError(SchemeLinter.friendly(e.getMessage()), at.line(),
+                                    tabs.names.get(at.tab()), tabIndex.get(at.tab()));
+            listener.statusError(error.toString()); return false;
         }
-        lineMapper = new LineMapper(py);
+        lineMapper = new LineMapper(py, tabs, tabIndex);
 
         File buildDir = new File(sketch.getFolder(), "build");
         buildDir.mkdirs();
@@ -52,8 +70,8 @@ public class SchemeBuild {
 
     private File primaryFile() {
         for (SketchCode c : sketch.getCode())
-            if (c.getExtension().equals("scm")) return c.getFile();
-        return sketch.getCodeCount() > 0 ? sketch.getCode(0).getFile() : null;
+            if (SchemeTabs.isScheme(c.getFile().getName())) return c.getFile();
+        return null;
     }
 
     public static class PreparedLaunch {
