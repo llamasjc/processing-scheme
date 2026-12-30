@@ -22,6 +22,8 @@ public class SchemeRunner {
         try {
             ProcessBuilder pb = new ProcessBuilder(
                 launch.pythonExe, "-u", launch.pythonScript.getAbsolutePath());
+            // what the sketch prints comes back as UTF-8, whatever this computer's own encoding is
+            pb.environment().put("PYTHONIOENCODING", "utf-8");
             pb.environment().put("RUST_LOG", "error");
             pb.environment().put("BEVY_LOG", "error");
             pb.environment().put("WGPU_LOG", "error");
@@ -40,8 +42,9 @@ public class SchemeRunner {
             if (System.getenv("SCHEME_RAW_LOG") != null) pb.environment().put("PROCESSING_LOG", "info");
             process = pb.start();
             pipeOut(process.getInputStream());
-            pipeErr(process.getErrorStream());
+            Thread errors = pipeErr(process.getErrorStream());
             int code = process.waitFor();
+            errors.join(1000);  // the error message can still be on its way
             if (!stopping && code != 0 && stderrBuf.length() > 0) {
                 SchemeError err = lineMapper.parseTraceback(
                     stderrBuf.toString(), launch.sketchFileName);
@@ -117,15 +120,15 @@ public class SchemeRunner {
 
     private void pipeOut(InputStream is) {
         new Thread(() -> {
-            try (var r = new BufferedReader(new InputStreamReader(is))) {
+            try (var r = new BufferedReader(new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8))) {
                 String l; while ((l = r.readLine()) != null) { if (!isLogNoise(l)) System.out.println(l); }
             } catch (IOException ignored) {}
         }, "scheme-out").start();
     }
 
-    private void pipeErr(InputStream is) {
-        new Thread(() -> {
-            try (var r = new BufferedReader(new InputStreamReader(is))) {
+    private Thread pipeErr(InputStream is) {
+        Thread t = new Thread(() -> {
+            try (var r = new BufferedReader(new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8))) {
                 String l;
                 while ((l = r.readLine()) != null) {
                     if (isLogNoise(l)) continue;
@@ -133,6 +136,8 @@ public class SchemeRunner {
                     synchronized (stderrBuf) { stderrBuf.append(l).append("\n"); }
                 }
             } catch (IOException ignored) {}
-        }, "scheme-err").start();
+        }, "scheme-err");
+        t.start();
+        return t;
     }
 }

@@ -15,7 +15,7 @@ concurrency:
 
 env:
   # the fork release whose mewnala wheels go in the zip (same as CppMode uses)
-  LP_TAG: v0.0.8-fork.3
+  LP_TAG: v0.0.8-fork.4
   # java-tree-sitter version (the jar in mode/ on your machine)
   TS_VERSION: 1.9.1
 

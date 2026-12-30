@@ -12,7 +12,8 @@
   (set! img (create-image 230 230 ARGB))
   (do ((i 0 (+ i 1))) ((>= i (vector-length (pixels img))))
     (define a (map i 0 (vector-length (pixels img)) 255 0))
-    (vector-set! (pixels img) i (color 0 153 204 a))))
+    (vector-set! (pixels img) i (color 0 153 204 a)))
+  (update-pixels img))
 
 (define (draw)
   (background 0)

@@ -1,0 +1,18 @@
+seen = []
+
+def note(x):
+    global seen
+    seen = cons(x, seen)
+
+def key_pressed():
+    note([key, key_code, _eqv(key, CODED), _eqv(key_code, LEFT)])
+
+def mouse_pressed():
+    note([_whole(mouse_x), mouse_button])
+
+def mouse_wheel(e):
+    return note(get_count(e))
+
+
+_scm_wrap(globals())
+run()

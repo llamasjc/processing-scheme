@@ -64,6 +64,19 @@ A fill's alpha mixes it with what's underneath. Processing mixes in screen color
 ;; pixel 35 35 => 255 255 255
 ```
 
+## Text has no outline
+
+`stroke` doesn't affect text, as in Processing.
+
+```scheme
+(define (setup) (size 200 200))
+(define (draw)
+  (background 0) (fill 255) (stroke 255 0 0) (stroke-weight 30)
+  (text-align CENTER CENTER) (text-size 200) (text "I" 100 100))
+;; pixel 100 100 => 255 255 255
+;; pixel 75 100 => 0 0 0
+```
+
 ## Color modes
 
 ```scheme
@@ -140,6 +153,24 @@ A graphics buffer is drawn into with its own calls, then shown with `image`.
   (image pg 10 10))
 ;; pixel 30 30 => 0 255 0
 ;; pixel 80 80 => 255 255 255
+```
+
+A buffer is see-through until something is drawn on it, and keeps its picture between frames.
+
+```scheme
+(define a #f) (define b #f)
+(define (setup)
+  (size 200 200)
+  (set! a (create-graphics 200 200)) (set! b (create-graphics 200 200))
+  (begin-draw b) (background b 0 90 0) (end-draw b))
+(define (draw)
+  (background 90)
+  (begin-draw a) (no-stroke a) (fill a 255 0 0) (rect a (* 10 frame-count) 80 10 40) (end-draw a)
+  (image b 0 0) (image a 0 0))
+;; frames 10
+;; pixel 15 100 => 255 0 0
+;; pixel 95 100 => 255 0 0
+;; pixel 100 20 => 0 90 0
 ```
 
 ## Pixels

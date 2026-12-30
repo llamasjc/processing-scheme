@@ -16,7 +16,6 @@ public class SchemeMode extends Mode {
                 catch (Exception ignored) {}
             }, "schememode-xattr").start();
         }
-        try { new java.io.FileWriter(System.getProperty("user.home") + "/scheme-debug.txt",true).append("SchemeMode constructor called\n").close(); } catch(Exception _e) { System.err.println("DEBUG WRITE FAILED: " + _e); }
     }
 
     @Override public String   getTitle()            { return "Scheme"; }

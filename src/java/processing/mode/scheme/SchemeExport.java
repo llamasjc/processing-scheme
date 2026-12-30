@@ -44,7 +44,8 @@ final class SchemeExport {
       // Python's files at the top, and pythonw.exe copied as <Sketch>.exe with
       // the icon. A .pth file in site-packages starts sketch.py when Python
       // runs under any other name with nothing to run, which is exactly the
-      // double-clicked <Sketch>.exe.
+      // double-clicked <Sketch>.exe. os._exit, because sys.exit inside a .pth
+      // is a fatal error for Python.
       AppExport.copyTree(py.toPath(), dest.toPath());
       Files.copy(script.toPath(), new File(dest, "sketch.py").toPath());
       SchemeRunner.copyAssets(sketchFolder, new File(dest, "assets"));
@@ -53,7 +54,7 @@ final class SchemeExport {
       Files.writeString(new File(dest, "Lib/site-packages/zz_sketch_start.pth").toPath(),
         "import os, sys; exec(\"if len(sys.argv) <= 1 and os.path.basename(sys.executable).lower() not in ('python.exe', 'pythonw.exe'):\\n"
         + "    os.chdir(os.path.dirname(sys.executable)); sys.argv = ['sketch.py']\\n"
-        + "    import runpy; runpy.run_path('sketch.py', run_name='__main__'); sys.exit(0)\")\n",
+        + "    import runpy; runpy.run_path('sketch.py', run_name='__main__'); [f.flush() for f in (sys.stdout, sys.stderr) if f]; os._exit(0)\")\n",
         StandardCharsets.UTF_8);
       if (icon != null && icon.isFile()) {
         java.awt.image.BufferedImage img = AppIcons.read(icon);
